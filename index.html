@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>똥똥똥똥</title>
+<meta name="claude:search" content="밥 먹을 때 입맛 떨어지게 하는 장난 웹앱. 버튼을 누르면 똥똥똥똥 목소리와 방귀 소리가 계속 나고 밥상 위로 똥이 쏟아진다. 갈색과 겨자색 만화풍 화면. Poop sound prank, fart soundboard.">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#e9b92f;--ink:#3a1c0a;--poo:#7b4420;--table:#a8431f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 Jua,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:4px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{height:100%;display:flex;flex-direction:column;position:relative}
+</style></head><body><div id="app">
+<style>
+header{padding:max(16px,env(safe-area-inset-top,0px)) 16px 0;text-align:center;position:relative;z-index:3;pointer-events:none}
+h1{margin:0;font-weight:400;font-size:clamp(38px,11vw,52px);line-height:1.05}
+header p{margin:6px 0 0}
+#n{font-size:24px;font-variant-numeric:tabular-nums}
+#stage{flex:1;min-height:0;position:relative;cursor:pointer}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%}
+</style>
+<header><h1>똥똥똥똥</h1><p>지금까지 <span id="n">0</span>똥</p></header>
+<div id="stage"><canvas id="c" role="img" aria-label="밥상 위로 똥이 떨어지는 그림. 누르면 그 자리에 똥이 떨어집니다"></canvas></div>
+<style>
+#panel{background:var(--ink);color:#ffe9b0;padding:16px 16px max(16px,env(safe-area-inset-bottom,0px));z-index:3}
+.in{max-width:560px;margin:auto;display:grid;gap:12px}
+#go{height:68px;border:0;border-radius:20px;background:#ffcf3d;color:#3a1c0a;font-size:27px;box-shadow:0 6px 0 #b97c12;cursor:pointer}
+#go:active{transform:translateY(5px);box-shadow:0 1px 0 #b97c12}
+#go.on{background:#ff6a3d;box-shadow:0 6px 0 #a5330f}
+.row{display:flex;gap:8px}
+.row button{flex:1;min-height:46px;border:2px solid #8a5a34;border-radius:14px;background:none;cursor:pointer;padding:0 4px}
+.row button[aria-pressed=true]{background:#8a5a34;color:#fff;border-color:#c98b55}
+label{display:flex;align-items:center;gap:12px}
+input{flex:1;height:44px;accent-color:#ffcf3d}
+</style>
+<div id="panel"><div class="in">
+<button id="go">똥 틀기</button>
+<label for="sp">속도 <input id="sp" type="range" min="1" max="10" value="5"></label>
+<div class="row"><button id="voice" aria-pressed="true">목소리</button><button id="fart" aria-pressed="true">방귀</button><button id="flood">똥 폭탄</button><button id="wipe">치우기</button></div>
+</div></div></div>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d');
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let W=0,H=0,on=false,count=0,timer=0,ac=null,poos=[],words=[],flies=[],shake=0,last=0;
+const R=(a,b)=>a+Math.random()*(b-a);
+const floor=()=>H*.8;
+function size(){const d=Math.min(devicePixelRatio||1,2),r=$('stage').getBoundingClientRect();W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0)}
+const ro=new ResizeObserver(size);ro.observe($('stage'));size();
+const el=(x,y,a,b,c,r=0)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,r,0,7);g.fill()};
+function poo(p){ // 원점은 바닥 가운데
+  g.save();g.translate(p.x,p.y);g.rotate(p.r);g.scale(p.s*(1+p.q*.35),p.s*(1-p.q*.4));
+  const [a,b,c]=p.c;
+  el(0,-11,34,13,b);el(-2,-13,31,11,a);
+  el(1,-27,25,12,b);el(-1,-29,22,10,a);
+  el(1,-42,16,10,b);el(-1,-44,13,8,a);
+  g.fillStyle=a;g.beginPath();g.moveTo(-9,-48);g.quadraticCurveTo(-3,-58,7,-64);g.quadraticCurveTo(12,-54,9,-46);g.fill();
+  el(-15,-17,6,2.5,c,-.2);el(-11,-33,5,2.2,c,-.2);
+  el(-9,-29,5.5,7,'#fff');el(9,-29,5.5,7,'#fff');el(-8,-27,2.6,3.6,'#2a1206');el(10,-27,2.6,3.6,'#2a1206');
+  g.fillStyle='#2a1206';g.beginPath();g.arc(0,-17,8,0,Math.PI);g.fill();el(0,-11.5,4,2.4,'#e8604c');
+  g.restore();
+}
+const cols=[['#8a4f27','#5f3214','#c08754'],['#9a6a22','#6b4512','#d3a457'],['#6d5a1e','#473a10','#a8943f']];
+function add(x,y,big){
+  poos.push({x:x??R(20,W-20),y:y??-10,vy:R(0,2),vx:R(-1,1),r:R(-.3,.3),s:big||R(.6,1.25),q:0,c:cols[Math.random()*3|0],land:floor()+R(0,H*.18),hit:false});
+  if(poos.length>130)poos.shift();
+  $('n').textContent=(++count).toLocaleString('ko-KR');
+}
+function word(){words.push({x:R(50,W-50),y:R(H*.2,H*.65),t:0,s:R(30,68),r:R(-.35,.35),w:Math.random()<.8?'똥':['뿌직','뿡','푸드덕','뿌지직'][Math.random()*4|0]});if(words.length>14)words.shift()}
+function table(){
+  const f=floor()-H*.04,cx=W/2,k=Math.min(W/400,H/330,1.5);
+  g.fillStyle='#a8431f';g.fillRect(0,f,W,H);g.fillStyle='#c65a2c';g.fillRect(0,f,W,7);
+  g.save();g.translate(cx-75*k,f+20*k);g.scale(k,k);
+  el(0,6,62,12,'#7d2d12');el(0,-52,52,26,'#fffdf4');el(-16,-68,22,13,'#fffdf4');el(18,-66,20,12,'#fffdf4');
+  g.fillStyle='#e9e2cf';g.beginPath();g.moveTo(-60,-52);g.quadraticCurveTo(-52,2,-24,4);g.lineTo(24,4);g.quadraticCurveTo(52,2,60,-52);g.fill();
+  g.strokeStyle='#3b6ea5';g.lineWidth=5;g.beginPath();g.moveTo(-55,-38);g.quadraticCurveTo(0,-24,55,-38);g.stroke();g.restore();
+  g.save();g.translate(cx+85*k,f+20*k);g.scale(k,k);
+  el(0,6,58,12,'#7d2d12');g.fillStyle='#33251d';g.beginPath();g.moveTo(-54,-34);g.quadraticCurveTo(-48,4,-22,4);g.lineTo(22,4);g.quadraticCurveTo(48,4,54,-34);g.fill();
+  el(0,-34,54,14,'#4b382c');el(0,-33,47,10,'#a9661f');el(-15,-35,11,5,'#fff4d6');el(14,-32,10,4.5,'#fff4d6');el(2,-37,6,2.5,'#6f9a3a');g.restore();
+}
+function draw(t){
+  requestAnimationFrame(draw);const dt=Math.min((t-last)/16.7||1,3);last=t;
+  g.clearRect(0,0,W,H);g.save();
+  if(shake>.2&&!calm){g.translate(R(-shake,shake),R(-shake,shake));shake*=.88}
+  for(const w of words){w.t+=dt/45;const a=Math.max(0,1-w.t);g.save();g.globalAlpha=a;g.translate(w.x,w.y-w.t*40);g.rotate(w.r);const z=calm?1:Math.min(1,.4+w.t*5);g.scale(z,z);g.font=w.s+'px Jua,sans-serif';g.textAlign='center';g.fillStyle='#8a4f27';g.fillText(w.w,0,0);g.restore()}
+  words=words.filter(w=>w.t<1);
+  table();
+  for(const p of poos){
+    if(!p.hit){p.vy+=.55*dt;p.y+=p.vy*dt;p.x+=p.vx*dt;if(p.y>=p.land||calm){p.y=p.land;p.hit=true;p.q=1;p.r*=.3;if(p.s>2)shake=14}}
+    else p.q*=.86;
+  }
+  for(const p of [...poos].sort((a,b)=>a.y-b.y))poo(p);
+  const nf=Math.min(9,poos.length/6|0);while(flies.length<nf)flies.push({a:R(0,7),b:R(0,7),v:R(.8,1.8)});flies.length=nf;
+  for(const f of flies){const k=calm?0:t/1000*f.v,x=W/2+Math.sin(k+f.a)*W*.42,y=H*.62+Math.sin(k*2.3+f.b)*H*.2;el(x-4,y-4,5,3,'#fffc',.6);el(x+4,y-4,5,3,'#fffc',-.6);el(x,y,4,3,'#1c120a')}
+  g.restore();
+}
+requestAnimationFrame(draw);
+/* 소리 */
+function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(()=>{})}catch(e){}}
+function fart(len=R(.15,.4),vol=.35){
+  if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),l=ac.createOscillator(),lg=ac.createGain(),f=ac.createBiquadFilter(),v=ac.createGain();
+  o.type='sawtooth';o.frequency.setValueAtTime(R(90,150),t);o.frequency.exponentialRampToValueAtTime(R(45,75),t+len);
+  l.type='square';l.frequency.value=R(18,38);lg.gain.value=R(18,34);l.connect(lg).connect(o.frequency);
+  f.type='lowpass';f.frequency.value=R(500,900);f.Q.value=5;
+  v.gain.setValueAtTime(.001,t);v.gain.linearRampToValueAtTime(vol,t+.02);v.gain.setValueAtTime(vol,t+len*.7);v.gain.linearRampToValueAtTime(.001,t+len);
+  o.connect(f).connect(v).connect(ac.destination);o.start(t);l.start(t);o.stop(t+len);l.stop(t+len);
+}
+function plop(){ // 말소리가 없는 기기에서도 나는 "똥" 비슷한 소리
+  if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),v=ac.createGain();
+  o.type='triangle';o.frequency.setValueAtTime(420,t);o.frequency.exponentialRampToValueAtTime(130,t+.13);
+  v.gain.setValueAtTime(.5,t);v.gain.exponentialRampToValueAtTime(.001,t+.17);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+.18);
+}
+const pressed=i=>$(i).getAttribute('aria-pressed')==='true',syn=window.speechSynthesis;
+let run=0,keep=null;
+function say(id=run){
+  if(!on||!syn||!pressed('voice')||id!==run)return;
+  try{const u=keep=new SpeechSynthesisUtterance('똥똥똥똥 똥똥똥똥');u.lang='ko-KR';const v=syn.getVoices().find(v=>/^ko/i.test(v.lang));if(v)u.voice=v;
+  u.rate=.7+$('sp').value*.12;u.pitch=R(.3,1.9);
+  u.onend=()=>say(id);u.onerror=()=>setTimeout(()=>say(id),1500);syn.speak(u)}catch(e){}
+}
+function hush(){run++;try{syn?.cancel()}catch(e){}}
+let beat=0;
+function tick(){if(!on)return;add();word();plop();if(pressed('fart')&&++beat%4===0)fart();timer=setTimeout(tick,900/(+$('sp').value+.5))}
+function set(x){on=x;clearTimeout(timer);hush();$('go').textContent=x?'그만! 밥 먹을래':'똥 틀기';$('go').classList.toggle('on',x);if(x){audio();tick();say()}}
+$('go').onclick=()=>set(!on);
+$('voice').onclick=$('fart').onclick=e=>{const b=e.currentTarget;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');if(b.id==='voice'){hush();say()}};
+$('flood').onclick=()=>{audio();fart(1.3,.5);for(let i=0;i<30;i++)add(undefined,R(-H,-10));add(W/2,-30,Math.min(W/110,4))};
+$('wipe').onclick=()=>{poos=[];words=[]};
+$('stage').onpointerdown=e=>{audio();const r=cv.getBoundingClientRect();add(e.clientX-r.left,Math.min(e.clientY-r.top,floor()));word();plop();if(pressed('fart'))fart()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&on)set(false)});
+for(let i=0;i<9;i++)add(undefined,R(-120,0));count=0;$('n').textContent=0;
+}
+</script></body></html>
